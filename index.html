@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Taux Horaire RH</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --o:#F4622A;--n:#0F172A;--mid:#64748B;
+  --mist:#F1F5F9;--line:#E2E8F0;--w:#fff;
+  --green:#059669;--blue:#2563EB;--amber:#D97706;
+}
+body{font-family:-apple-system,'Segoe UI',sans-serif;background:var(--mist);padding:16px;font-size:13px;color:var(--n)}
+
+.card{background:var(--w);border-radius:14px;padding:18px;border:1px solid var(--line);margin-bottom:12px}
+
+h1{font-size:14px;font-weight:800;color:var(--n);letter-spacing:-.2px;margin-bottom:2px}
+.subtitle{font-size:10px;color:var(--mid);margin-bottom:16px}
+
+.field{margin-bottom:12px}
+label{display:block;font-size:10px;font-weight:800;color:var(--mid);letter-spacing:1px;margin-bottom:4px}
+select,input[type=number]{
+  width:100%;padding:8px 10px;border:1.5px solid var(--line);border-radius:8px;
+  font-size:13px;font-family:inherit;background:var(--w);color:var(--n);
+  outline:none;transition:border-color .15s;appearance:none;-webkit-appearance:none;
+}
+select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2364748B' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;padding-right:30px}
+select:focus,input:focus{border-color:var(--o)}
+
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+
+.divider{border:none;border-top:1px solid var(--line);margin:14px 0}
+
+/* RESULT ROWS */
+.result-row{display:flex;justify-content:space-between;align-items:center;padding:6px 0}
+.result-row.small{opacity:.7}
+.result-label{font-size:12px;color:var(--mid);font-weight:600}
+.result-val{font-size:13px;font-weight:800;color:var(--n)}
+
+/* BIG KPI */
+.kpi-box{border-radius:10px;padding:14px 16px;margin-top:6px;display:flex;justify-content:space-between;align-items:center}
+.kpi-box.main{background:var(--n);border:none}
+.kpi-box.sec{background:var(--mist);border:1px solid var(--line)}
+.kpi-label{font-size:10px;font-weight:800;letter-spacing:1px}
+.kpi-val{font-size:24px;font-weight:900;letter-spacing:-.5px}
+.kpi-unit{font-size:12px;font-weight:700;margin-left:2px;opacity:.7}
+.kpi-box.main .kpi-label{color:#94A3B8}
+.kpi-box.main .kpi-val{color:var(--o)}
+.kpi-box.main .kpi-unit{color:var(--o)}
+.kpi-box.sec .kpi-label{color:var(--mid)}
+.kpi-box.sec .kpi-val{color:var(--blue)}
+.kpi-box.sec .kpi-unit{color:var(--blue)}
+
+/* EXPLAINER */
+.explainer{background:var(--mist);border-radius:8px;padding:10px 12px;margin-top:12px;font-size:10px;color:var(--mid);line-height:1.6}
+.explainer strong{color:var(--n)}
+
+.tag{display:inline-block;border-radius:4px;padding:1px 6px;font-size:9px;font-weight:800;letter-spacing:.5px;margin-bottom:8px}
+.tag-vie{background:#EFF6FF;color:var(--blue)}
+.tag-cdi{background:#ECFDF5;color:var(--green)}
+.tag-alt{background:#FFFBEB;color:var(--amber)}
+
+.warn{background:#FFFBEB;border:1px solid #FDE68A;border-radius:7px;padding:7px 10px;font-size:10px;color:#92400E;margin-top:8px;display:none}
+.warn.show{display:block}
+
+/* Notion embed: compact */
+@media(max-width:380px){
+  body{padding:10px}
+  .kpi-val{font-size:20px}
+  .two-col{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<div class="card">
+  <h1>Calculateur — Taux horaire RH</h1>
+  <div class="subtitle">Coût entreprise · Taux net · Modulé par le temps de travail</div>
+
+  <!-- Type contrat -->
+  <div class="field">
+    <label>TYPE DE CONTRAT</label>
+    <select id="type" onchange="calc()">
+      <option value="vie">VIE (Volontariat International)</option>
+      <option value="cdi">CDI / CDD</option>
+      <option value="alt">Alternance / Apprentissage</option>
+      <option value="free">Freelance / Portage salarial</option>
+    </select>
+  </div>
+
+  <!-- Zone -->
+  <div class="field" id="zone-field">
+    <label>ZONE GÉOGRAPHIQUE</label>
+    <select id="zone" onchange="calc()">
+      <option value="ch">Suisse 🇨🇭</option>
+      <option value="fr">France 🇫🇷</option>
+      <option value="be">Belgique 🇧🇪</option>
+      <option value="lu">Luxembourg 🇱🇺</option>
+      <option value="pt">Portugal 🇵🇹</option>
+      <option value="eu">Autre Europe 🌍</option>
+    </select>
+  </div>
+
+  <div class="two-col">
+    <!-- Salaire -->
+    <div class="field">
+      <label id="sal-label">SALAIRE NET / MOIS (€)</label>
+      <input type="number" id="salaire" value="4100" min="0" step="50" oninput="calc()">
+    </div>
+    <!-- Heures -->
+    <div class="field">
+      <label>HEURES / SEMAINE</label>
+      <input type="number" id="heures" value="35" min="1" max="70" step="0.5" oninput="calc()">
+    </div>
+  </div>
+
+  <!-- Option brut/net pour CDI -->
+  <div class="field" id="input-type-field" style="display:none">
+    <label>TYPE DE SAISIE</label>
+    <select id="input-type" onchange="calc()">
+      <option value="net">Salaire net mensuel</option>
+      <option value="brut">Salaire brut mensuel</option>
+    </select>
+  </div>
+
+  <div class="warn" id="warn-approx">
+    ⚠️ Coefficients indicatifs — les charges varient selon la CCN, l'âge, le niveau de salaire.
+  </div>
+</div>
+
+<div class="card">
+  <div id="tag-row" class="tag tag-vie">VIE — Suisse</div>
+
+  <!-- Résultats intermédiaires -->
+  <div class="result-row small">
+    <span class="result-label">Heures / mois</span>
+    <span class="result-val" id="r-hm">—</span>
+  </div>
+  <div class="result-row small">
+    <span class="result-label">Coût mensuel entreprise</span>
+    <span class="result-val" id="r-cout">—</span>
+  </div>
+  <div class="result-row small">
+    <span class="result-label">Coefficient appliqué</span>
+    <span class="result-val" id="r-coeff">—</span>
+  </div>
+
+  <hr class="divider">
+
+  <!-- Taux net -->
+  <div class="kpi-box sec">
+    <div>
+      <div class="kpi-label">TAUX HORAIRE NET</div>
+      <div style="font-size:10px;color:var(--mid);margin-top:2px">salaire net ÷ heures/mois</div>
+    </div>
+    <div>
+      <span class="kpi-val" id="r-th-net">—</span>
+      <span class="kpi-unit">€/h</span>
+    </div>
+  </div>
+
+  <!-- Taux chargé -->
+  <div class="kpi-box main">
+    <div>
+      <div class="kpi-label">TAUX HORAIRE CHARGÉ</div>
+      <div style="font-size:10px;color:#64748B;margin-top:2px">coût entreprise ÷ heures/mois</div>
+    </div>
+    <div>
+      <span class="kpi-val" id="r-th-charge">—</span>
+      <span class="kpi-unit">€/h</span>
+    </div>
+  </div>
+
+  <!-- Explication -->
+  <div class="explainer" id="explainer"></div>
+</div>
+
+<script>
+const COEFFS = {
+  // [net→brut, charges patronales (sur brut)]
+  vie: {
+    ch: {type:"additive", fee:1500},
+    fr: {type:"additive", fee:400},
+    be: {type:"additive", fee:600},
+    lu: {type:"additive", fee:500},
+    pt: {type:"additive", fee:450},
+    eu: {type:"additive", fee:650},
+  },
+  cdi: {
+    // net_to_cout = coeff direct sur net
+    ch: {coeff:1.38, desc:"AVS + AC + LAA + IJM côté employeur ~15%. Charges salariales ~15%."},
+    fr: {coeff:1.85, desc:"Charges patronales ~43%, charges salariales ~22% (hors prévoyance CCN)."},
+    be: {coeff:1.82, desc:"ONSS patronal ~35%, charges salariales ~27%."},
+    lu: {coeff:1.47, desc:"Charges patronales ~15%, charges salariales ~12%."},
+    pt: {coeff:1.70, desc:"TSU employeur 23,75%, charges salariales ~11%."},
+    eu: {coeff:1.75, desc:"Estimation zone Europe (hors Suisse)."},
+  },
+  alt: {
+    fr: {coeff:1.25, desc:"Exonérations spécifiques apprentissage. Très faibles charges salariales sous 79% du SMIC."},
+    eu: {coeff:1.25, desc:"Estimation apprentissage France."},
+    ch: {coeff:1.25, desc:"Estimation."},
+    be: {coeff:1.25, desc:"Estimation."},
+    lu: {coeff:1.25, desc:"Estimation."},
+    pt: {coeff:1.25, desc:"Estimation."},
+  },
+  free: {
+    fr: {coeff:1.10, desc:"Frais de portage ~10%. Charges sociales du freelance à sa charge."},
+    eu: {coeff:1.10, desc:"Estimation portage salarial."},
+    ch: {coeff:1.10, desc:"Estimation portage salarial."},
+    be: {coeff:1.10, desc:"Estimation portage salarial."},
+    lu: {coeff:1.10, desc:"Estimation portage salarial."},
+    pt: {coeff:1.10, desc:"Estimation portage salarial."},
+  }
+};
+
+const ZONE_LABELS = {ch:"Suisse 🇨🇭",fr:"France 🇫🇷",be:"Belgique 🇧🇪",lu:"Luxembourg 🇱🇺",pt:"Portugal 🇵🇹",eu:"Europe 🌍"};
+const TYPE_LABELS  = {vie:"VIE",cdi:"CDI",alt:"Alternance",free:"Freelance"};
+const TAG_CLASSES  = {vie:"tag-vie",cdi:"tag-cdi",alt:"tag-alt",free:"tag-alt"};
+
+function fmt(n){return n.toLocaleString("fr-FR",{minimumFractionDigits:2,maximumFractionDigits:2})}
+function fmtInt(n){return Math.round(n).toLocaleString("fr-FR")}
+
+function calc(){
+  const type   = document.getElementById("type").value;
+  const zone   = document.getElementById("zone").value;
+  const sal    = parseFloat(document.getElementById("salaire").value)||0;
+  const h_week = parseFloat(document.getElementById("heures").value)||35;
+  const itype  = document.getElementById("input-type")?.value||"net";
+
+  // Toggle fields
+  document.getElementById("input-type-field").style.display = type==="cdi"?"block":"none";
+  document.getElementById("warn-approx").classList.toggle("show", type!=="vie");
+  document.getElementById("sal-label").textContent =
+    type==="free" ? "FACTURATION NETTE / MOIS (€)" :
+    (type==="cdi"&&itype==="brut") ? "SALAIRE BRUT / MOIS (€)" : "SALAIRE NET / MOIS (€)";
+
+  // Heures/mois
+  const h_mois = (h_week * 52) / 12;
+
+  // Coût entreprise
+  const cfg = COEFFS[type][zone]||COEFFS[type]["fr"];
+  let cout_mois, coeff_str, explain;
+  let net_mois = sal;
+
+  if(type==="vie"){
+    const fee = cfg.fee;
+    cout_mois  = sal + fee;
+    coeff_str  = `net + ${fmtInt(fee)} €/mois (frais Business France)`;
+    explain    = `<strong>VIE :</strong> L'indemnité nette de ${fmtInt(sal)} € + les frais Business France (gestion, couverture sociale, assurance) estimés à <strong>${fmtInt(fee)} €/mois</strong> pour la zone ${ZONE_LABELS[zone]}. Total coût entreprise : <strong>${fmtInt(cout_mois)} €/mois</strong>.`;
+  } else if(type==="cdi"&&itype==="brut"){
+    // Brut saisi → coût direct
+    const brut = sal;
+    const c = cfg.coeff;
+    // net ≈ brut / ratio (reverse of net→brut)
+    const NET_BRUT_RATIO = {ch:0.84,fr:0.78,be:0.73,lu:0.80,pt:0.75,eu:0.76};
+    net_mois   = brut * (NET_BRUT_RATIO[zone]||0.78);
+    cout_mois  = brut * (1 + (c - 1) / (1 / (NET_BRUT_RATIO[zone]||0.78)));
+    // Simpler: coût = brut × (charges patron ratio)
+    const BRUT_COUT = {ch:1.16,fr:1.43,be:1.35,lu:1.16,pt:1.24,eu:1.35};
+    cout_mois  = brut * (BRUT_COUT[zone]||1.43);
+    coeff_str  = `brut × ${(BRUT_COUT[zone]||1.43).toFixed(2)}`;
+    explain    = `<strong>CDI ${ZONE_LABELS[zone]} :</strong> Salaire brut ${fmtInt(brut)} € × coefficient charges patronales → coût entreprise. ${cfg.desc}`;
+  } else {
+    // Net → coût
+    const c = cfg.coeff;
+    cout_mois  = sal * c;
+    coeff_str  = `net × ${c.toFixed(2)}`;
+    explain    = type==="vie"?"":
+      `<strong>${TYPE_LABELS[type]} ${ZONE_LABELS[zone]} :</strong> ${cfg.desc} Coefficient net → coût entreprise : <strong>× ${c.toFixed(2)}</strong>.`;
+    if(type==="free") explain = `<strong>Freelance / Portage :</strong> La facturation nette (après frais de portage ~10%) sert de base. Les charges sociales restent à la charge du freelance ou de la société de portage. Le taux chargé indiqué est le coût réel pour Alpineo.`;
+  }
+
+  const th_net    = net_mois / h_mois;
+  const th_charge = cout_mois / h_mois;
+
+  // Tag
+  document.getElementById("tag-row").className = "tag " + (TAG_CLASSES[type]||"tag-cdi");
+  document.getElementById("tag-row").textContent = TYPE_LABELS[type] + " — " + ZONE_LABELS[zone];
+
+  // Fill results
+  document.getElementById("r-hm").textContent       = fmt(h_mois) + " h";
+  document.getElementById("r-cout").textContent     = fmtInt(cout_mois) + " €/mois";
+  document.getElementById("r-coeff").textContent    = coeff_str;
+  document.getElementById("r-th-net").textContent   = fmt(th_net);
+  document.getElementById("r-th-charge").textContent= fmt(th_charge);
+  document.getElementById("explainer").innerHTML    = explain;
+}
+
+calc();
+</script>
+</body>
+</html>
